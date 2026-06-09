@@ -1,0 +1,107 @@
+# ============================================================================
+# Axolotl Configuration: LLaMA 3.1 8B — QLoRA Fine-Tuning
+# ============================================================================
+# Usage:
+#   accelerate launch -m axolotl.cli.train axolotl_llama3_1_8b_qlora.yml
+# ============================================================================
+
+# ---------------------------------------------------------------------------
+# Model
+# ---------------------------------------------------------------------------
+base_model: meta-llama/Meta-Llama-3.1-8B-Instruct
+model_type: LlamaForCausalLM
+tokenizer_type: AutoTokenizer
+trust_remote_code: true
+
+# Load the model in 4-bit for QLoRA
+load_in_8bit: false
+load_in_4bit: true
+
+# BitsAndBytes 4-bit quantisation settings
+bnb_4bit_compute_dtype: bfloat16      # compute dtype for 4-bit base models
+bnb_4bit_use_double_quant: true        # nested quantisation for memory savings
+bnb_4bit_quant_type: nf4               # normalised float-4 (recommended)
+
+# ---------------------------------------------------------------------------
+# LoRA Adapter
+# ---------------------------------------------------------------------------
+adapter: lora
+lora_r: 32                             # rank — higher = more capacity
+lora_alpha: 64                         # scaling factor (commonly 2× r)
+lora_dropout: 0.05
+lora_target_linear: true               # target all nn.Linear layers in the model
+lora_fan_in_fan_out: false
+
+# ---------------------------------------------------------------------------
+# Dataset
+# ---------------------------------------------------------------------------
+datasets:
+  - path: custom_dataset.jsonl          # local JSONL file in Alpaca format
+    type: alpaca                        # instruction / input / output fields
+    ds_type: json
+
+# Chat template (LLaMA 3.1 Instruct uses its own template)
+chat_template: llama3
+
+# Sequence packing — concatenates short examples to fill context windows
+sample_packing: true
+pad_to_sequence_len: true
+
+# ---------------------------------------------------------------------------
+# Training Hyperparameters
+# ---------------------------------------------------------------------------
+sequence_len: 2048
+max_packed_sequence_len: 2048
+
+num_epochs: 3
+micro_batch_size: 2
+gradient_accumulation_steps: 8          # effective batch size = 2 × 8 = 16
+eval_batch_size: 2
+
+learning_rate: 2.0e-4
+lr_scheduler: cosine
+warmup_ratio: 0.05
+weight_decay: 0.01
+optimizer: adamw_torch_fused
+
+# Mixed precision
+bf16: auto
+tf32: true
+
+# Gradient checkpointing saves VRAM at the cost of ~20 % slower training
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+
+# ---------------------------------------------------------------------------
+# Logging & Checkpointing
+# ---------------------------------------------------------------------------
+output_dir: ./outputs/llama31-8b-qlora
+logging_steps: 10
+save_strategy: steps
+save_steps: 200
+save_total_limit: 3
+
+eval_strategy: steps
+eval_steps: 200
+
+# Weights & Biases (optional — comment out if not using W&B)
+# wandb_project: llama31-qlora
+# wandb_run_id:
+# wandb_log_model: false
+
+# ---------------------------------------------------------------------------
+# Misc
+# ---------------------------------------------------------------------------
+seed: 42
+strict: false
+
+# Flash Attention 2 (requires compatible GPU, e.g. A100/H100/4090)
+flash_attention: true
+
+# DeepSpeed (uncomment for multi-GPU; supply a ds config or use a preset)
+# deepspeed: deepspeed_configs/zero2.json
+
+# Special tokens — LLaMA 3.1 already defines BOS/EOS correctly
+special_tokens:
+  pad_token: "<|finetune_pad|>"
