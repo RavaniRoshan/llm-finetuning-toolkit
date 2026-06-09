@@ -58,13 +58,12 @@ that you can study, customise, and ship:
 
 ## ✨ Key Features
 
+- 🤖 **Agentic Data Engine** — Synthesizes complex ReAct tool-calling trajectories and DPO preference pairs for function-calling alignment
+- ⚡ **Native Agent Runtime** — Built-in `@tool` python decorators, auto-generated JSON schemas, and a local executor loop
 - 🔧 **QLoRA fine-tuning** — 4-bit NF4 quantisation + LoRA adapters on LLaMA 3.1 8B via [Axolotl](https://github.com/axolotl-ai-cloud/axolotl)
 - 📐 **DPO from first principles** — explicit loss computation matching the [original paper](https://arxiv.org/abs/2305.18290), no TRL dependency
-- 🧊 **Frozen reference model** — proper π_ref implementation as a deep copy with gradient freezing
 - 📊 **Per-step logging** — loss, reward margins, and implicit rewards printed every step
-- ⚡ **Runs anywhere** — DPO demo runs on CPU in ~2 min; QLoRA needs a single GPU (≥ 24 GB)
-- 🗂️ **50-sample starter dataset** — Alpaca-format JSONL covering 10+ task types
-- 🧹 **Clean, documented code** — extensive docstrings, type hints, and inline comments
+- 🗂️ **Mock capabilities** — Test your agent offline via mock tools (`calculator`, `get_weather`) without burning LLM credits
 
 ---
 
@@ -176,14 +175,22 @@ step   20 │ loss = 0.1594 │ reward margin = +1.9560
 
 ## ⚡ Quick Start
 
-### DPO (runs on CPU — no GPU needed)
+### Agent Runtime Demo
+
+See the toolkit in action: synthesizing tool-calling data and executing a mock agent.
 
 ```bash
 git clone https://github.com/RavaniRoshan/llm-finetuning-toolkit.git
 cd llm-finetuning-toolkit
+python3 demo_agent.py
+```
+
+### DPO (runs on CPU — no GPU needed)
+
+```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install torch transformers
-python dpo_from_scratch.py
+python training/dpo_from_scratch.py
 ```
 
 ### Axolotl QLoRA (requires CUDA GPU)
@@ -191,8 +198,8 @@ python dpo_from_scratch.py
 ```bash
 pip install axolotl[flash-attn]
 huggingface-cli login
-python prepare_axolotl_data.py
-./run_axolotl.sh
+python data/prepare_axolotl_data.py
+./training/run_axolotl.sh
 ```
 
 ---
@@ -274,13 +281,22 @@ BATCH_SIZE = 2            # micro-batch size
 
 ```
 llm-finetuning-toolkit/
-├── axolotl_llama3_1_8b_qlora.yml   # 🔧 Axolotl training configuration
-├── prepare_axolotl_data.py          # 📦 Alpaca dataset generator (48 samples)
-├── run_axolotl.sh                   # 🚀 One-command Axolotl launcher
-├── custom_dataset.jsonl             # 🗂️ Generated instruction-tuning dataset
-├── dpo_from_scratch.py              # 📐 From-scratch DPO training loop
-├── .gitignore                       # Git exclusions
-└── README.md                        # You are here
+├── config/
+│   └── axolotl_llama3_1_8b_qlora.yml   # 🔧 Axolotl training configuration
+├── data/
+│   ├── prepare_axolotl_data.py         # 📦 Legacy Alpaca dataset generator
+│   ├── agent_data_synthesizer.py       # 🤖 [NEW] ReAct tool-use data synthesizer
+│   ├── agent_sft_dataset.jsonl         # 🗂️ Generated tool-calling SFT dataset
+│   └── agent_dpo_dataset.jsonl         # 🗂️ Generated tool-calling DPO dataset
+├── runtime/
+│   ├── tools.py                        # 🛠️ [NEW] Local tool registry & schemas
+│   └── agent_executor.py               # ⚡ [NEW] Native ReAct execution loop
+├── training/
+│   ├── run_axolotl.sh                  # 🚀 One-command Axolotl launcher
+│   └── dpo_from_scratch.py             # 📐 From-scratch DPO training loop
+├── demo_agent.py                       # 🎮 Unified end-to-end agent demo
+├── .gitignore                          # Git exclusions
+└── README.md                           # You are here
 ```
 
 ---
@@ -291,8 +307,10 @@ llm-finetuning-toolkit/
 
 | Method | Type | Script | GPU Required |
 |--------|------|--------|:------------:|
-| **QLoRA** (4-bit + LoRA) | Supervised Fine-Tuning | `axolotl_llama3_1_8b_qlora.yml` | ✅ |
-| **DPO** (Direct Preference Optimization) | Preference Alignment | `dpo_from_scratch.py` | ❌ (CPU OK) |
+| **Agentic Synthesis** | Tool-use generation | `data/agent_data_synthesizer.py` | ❌ |
+| **Agent Runtime** | Local execution loop | `runtime/agent_executor.py` | ❌ |
+| **QLoRA** (4-bit + LoRA) | Supervised Fine-Tuning | `config/axolotl_llama3_1_8b_qlora.yml` | ✅ |
+| **DPO** (Direct Preference Optimization) | Preference Alignment | `training/dpo_from_scratch.py` | ❌ (CPU OK) |
 
 ### Model Compatibility
 

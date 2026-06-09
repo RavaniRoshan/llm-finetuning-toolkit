@@ -6,13 +6,17 @@
 #   1. Python ≥ 3.10 with a working CUDA environment
 #   2. Axolotl installed:   pip install axolotl[flash-attn]
 #   3. HuggingFace login:   huggingface-cli login
-#   4. custom_dataset.jsonl in the current directory
-#      (generate it with: python prepare_axolotl_data.py)
+#   4. data/custom_dataset.jsonl present
+#      (generate it with: python data/prepare_axolotl_data.py)
 # ============================================================================
 set -euo pipefail
 
-CONFIG="axolotl_llama3_1_8b_qlora.yml"
-DATASET="custom_dataset.jsonl"
+# Resolve paths relative to repo root
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+
+CONFIG="$REPO_ROOT/config/axolotl_llama3_1_8b_qlora.yml"
+DATASET="$REPO_ROOT/data/custom_dataset.jsonl"
 
 # ── Sanity checks ──────────────────────────────────────────────────────────
 if [[ ! -f "$CONFIG" ]]; then
@@ -22,7 +26,7 @@ fi
 
 if [[ ! -f "$DATASET" ]]; then
     echo "⚠️   Dataset not found. Generating sample data …"
-    python prepare_axolotl_data.py
+    python "$REPO_ROOT/data/prepare_axolotl_data.py"
 fi
 
 echo "──────────────────────────────────────────────────────────"

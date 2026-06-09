@@ -36,7 +36,7 @@ lora_fan_in_fan_out: false
 # Dataset
 # ---------------------------------------------------------------------------
 datasets:
-  - path: custom_dataset.jsonl          # local JSONL file in Alpaca format
+  - path: data/custom_dataset.jsonl      # local JSONL file in Alpaca format
     type: alpaca                        # instruction / input / output fields
     ds_type: json
 
