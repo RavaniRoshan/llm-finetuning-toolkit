@@ -24,6 +24,7 @@ dependencies = [
     "uvicorn>=0.23.0",
     "gradio>=4.0.0",
     "pydantic>=2.0.0",
+    "chainlit>=1.1.0",
 ]
 
 [project.optional-dependencies]
@@ -39,6 +40,7 @@ Bug-Tracker = "https://github.com/RavaniRoshan/llm-finetuning-toolkit/issues"
 
 [project.scripts]
 agentic-ui = "serve.ui:main"
+agentic-chainlit = "serve.chainlit_ui:main"
 agentic-api = "serve.api:main"
 agentic-synthesize = "data.agent_data_synthesizer:main"
 agentic-train-dpo = "training.dpo_from_scratch:main"

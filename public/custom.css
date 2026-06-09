@@ -1,0 +1,78 @@
+/* ==========================================================================
+   Agentic SLM Toolkit — Custom Chainlit Theme
+   ========================================================================== */
+
+/* ---------- Global Font & Background ---------- */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
+}
+
+/* ---------- Message Bubbles ---------- */
+.cl-message-content {
+    font-size: 0.95rem !important;
+    line-height: 1.7 !important;
+}
+
+/* ---------- Step (Chain-of-Thought) styling ---------- */
+.cl-step {
+    border-left: 3px solid #6366f1 !important;
+    border-radius: 8px !important;
+    margin: 6px 0 !important;
+}
+
+/* ---------- Input box ---------- */
+.cl-textarea {
+    border-radius: 16px !important;
+}
+
+/* ---------- Smooth transitions ---------- */
+.cl-message {
+    animation: fadeInUp 0.3s ease-out;
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* ---------- Code blocks inside messages ---------- */
+.cl-message-content pre {
+    border-radius: 10px !important;
+    padding: 12px !important;
+}
+
+/* ---------- Tool Call Step accent ---------- */
+.cl-step[data-type="tool"] {
+    border-left-color: #10b981 !important;
+}
+
+/* ---------- LLM/Thinking Step accent ---------- */
+.cl-step[data-type="llm"] {
+    border-left-color: #f59e0b !important;
+}
+
+/* ---------- Scrollbar styling (dark mode) ---------- */
+::-webkit-scrollbar {
+    width: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #4b5563;
+    border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #6b7280;
+}
