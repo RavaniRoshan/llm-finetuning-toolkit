@@ -35,7 +35,7 @@ Most fine-tuning tools give you weights. This toolkit gives you a **complete age
 | 📐 **DPO Alignment** | From-scratch DPO training that penalises tool hallucination & malformed JSON |
 | 🔧 **QLoRA Fine-Tuning** | 4-bit NF4 quantisation + LoRA on LLaMA 3.1 8B via Axolotl |
 | ⚡ **Native Agent Runtime** | `@tool` decorators, auto JSON schemas, local ReAct executor loop |
-| 🌐 **Web UI & API** | Gradio chat playground + OpenAI-compatible FastAPI endpoint |
+| 🌐 **Web UI & API** | Premium Chainlit chat playground + OpenAI-compatible FastAPI endpoint |
 | 📦 **Installable Package** | `pip install -e .` — CLI commands for every stage of the pipeline |
 
 > **One repo. One `pip install`. From raw NLM to deployed AI agent.**
@@ -82,7 +82,7 @@ This installs the `agentic-slm-toolkit` package along with all dependencies (`to
 |---|---|
 | `agentic-synthesize` | Generate SFT + DPO training datasets |
 | `agentic-train-dpo` | Run DPO alignment training |
-| `agentic-ui` | Launch the Gradio web playground |
+| `agentic-chainlit` | Launch the premium Chainlit web UI |
 | `agentic-api` | Start the OpenAI-compatible API server |
 
 ### Manual (without packaging)
@@ -98,7 +98,7 @@ pip install -r requirements.txt
 - 🤖 **Agentic Data Engine** — Synthesises complex ReAct tool-calling trajectories and DPO preference pairs for function-calling alignment
 - 📐 **Agentic DPO Alignment** — The DPO trainer natively loads `data/agent_dpo_dataset.jsonl`, masking environmental tool observations so the model learns to **think, call tools correctly, and answer** — not to parrot tool outputs
 - ⚡ **Native Agent Runtime** — Built-in `@tool` Python decorators, auto-generated JSON schemas, and a local ReAct executor loop
-- 🌐 **Web UI & API** — Premium Gradio chat interface and OpenAI-compatible FastAPI server for drop-in deployment
+- 🌐 **Web UI & API** — Premium Chainlit chat interface and OpenAI-compatible FastAPI server for drop-in deployment
 - 🔧 **QLoRA fine-tuning** — 4-bit NF4 quantisation + LoRA adapters on LLaMA 3.1 8B via [Axolotl](https://github.com/axolotl-ai-cloud/axolotl)
 - 📊 **Per-step logging** — Loss, reward margins, and implicit rewards printed every step
 - 🗂️ **Mock capabilities** — Test your agent offline via mock tools (`calculator`, `get_weather`) without burning LLM credits
@@ -133,7 +133,7 @@ flowchart LR
     end
 
     subgraph SERVE["🌐 Serving"]
-        V1["Gradio UI\n(agentic-ui)"]
+        V1["Chainlit UI\n(agentic-chainlit)"]
         V2["FastAPI\n(agentic-api)"]
     end
 
@@ -193,11 +193,11 @@ Trains GPT-2 on the agentic DPO dataset. The model learns to prefer correct tool
 ### 3. Launch the Web UI
 
 ```bash
-agentic-ui
-# or: python serve/ui.py
+agentic-chainlit
+# or: chainlit run serve/chainlit_ui.py -w
 ```
 
-Navigate to `http://localhost:7860` — watch the agent think, call tools, and answer in real time.
+Navigate to `http://localhost:8000` — watch the agent think, call tools, and answer in real time.
 
 ### 4. Start the API Server
 
@@ -294,7 +294,7 @@ The registry auto-generates JSON schemas and injects them into the system prompt
 
 | Mode | Command | Endpoint |
 |------|---------|----------|
-| **Gradio UI** | `agentic-ui` | `http://localhost:7860` |
+| **Chainlit UI** | `agentic-chainlit` | `http://localhost:8000` |
 | **FastAPI** | `agentic-api` | `http://localhost:8000/v1/chat/completions` |
 
 The API is **OpenAI-compatible** — point any LLM client (`openai`, `langchain`, `curl`) at it.
@@ -320,7 +320,8 @@ llm-finetuning-toolkit/
 │   └── agent_executor.py              # ⚡ ReAct execution loop + MockModel
 ├── serve/
 │   ├── api.py                          # 🌐 OpenAI-compatible FastAPI backend
-│   └── ui.py                           # 🎨 Gradio chat playground
+│   ├── ui.py                           # 🎨 Legacy Gradio chat playground
+│   └── chainlit_ui.py                  # 🎨 Premium Chainlit chat UI
 ├── training/
 │   ├── dpo_from_scratch.py             # 📐 From-scratch DPO (loads agentic data)
 │   └── run_axolotl.sh                  # 🚀 One-command Axolotl launcher
@@ -342,7 +343,7 @@ llm-finetuning-toolkit/
 | **DPO Alignment** | `agentic-train-dpo` | ❌ (CPU OK) |
 | **QLoRA Fine-Tuning** | `./training/run_axolotl.sh` | ✅ |
 | **Agent Runtime** | `python runtime/agent_executor.py` | ❌ |
-| **Web UI** | `agentic-ui` | ❌ |
+| **Web UI** | `agentic-chainlit` | ❌ |
 | **API Server** | `agentic-api` | ❌ |
 
 ### Model Compatibility
