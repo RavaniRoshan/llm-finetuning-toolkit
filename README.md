@@ -60,6 +60,7 @@ that you can study, customise, and ship:
 
 - 🤖 **Agentic Data Engine** — Synthesizes complex ReAct tool-calling trajectories and DPO preference pairs for function-calling alignment
 - ⚡ **Native Agent Runtime** — Built-in `@tool` python decorators, auto-generated JSON schemas, and a local executor loop
+- 🌐 **Web UI & API** — Premium Gradio chat interface and OpenAI-compatible FastAPI server for drop-in deployment
 - 🔧 **QLoRA fine-tuning** — 4-bit NF4 quantisation + LoRA adapters on LLaMA 3.1 8B via [Axolotl](https://github.com/axolotl-ai-cloud/axolotl)
 - 📐 **DPO from first principles** — explicit loss computation matching the [original paper](https://arxiv.org/abs/2305.18290), no TRL dependency
 - 📊 **Per-step logging** — loss, reward margins, and implicit rewards printed every step
@@ -175,15 +176,27 @@ step   20 │ loss = 0.1594 │ reward margin = +1.9560
 
 ## ⚡ Quick Start
 
-### Agent Runtime Demo
+### Web UI (Gradio Playground)
 
-See the toolkit in action: synthesizing tool-calling data and executing a mock agent.
+Interact with your fine-tuned ReAct Agent through a premium web interface.
 
 ```bash
 git clone https://github.com/RavaniRoshan/llm-finetuning-toolkit.git
 cd llm-finetuning-toolkit
-python3 demo_agent.py
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python serve/ui.py
 ```
+*Navigate to `http://localhost:7860` in your browser.*
+
+### API Server (OpenAI-Compatible)
+
+Launch a standard `/v1/chat/completions` REST API to serve your agent.
+
+```bash
+python serve/api.py
+```
+*Server runs on `http://localhost:8000`. You can point any standard LLM tooling to this endpoint.*
 
 ### DPO (runs on CPU — no GPU needed)
 
@@ -289,12 +302,16 @@ llm-finetuning-toolkit/
 │   ├── agent_sft_dataset.jsonl         # 🗂️ Generated tool-calling SFT dataset
 │   └── agent_dpo_dataset.jsonl         # 🗂️ Generated tool-calling DPO dataset
 ├── runtime/
-│   ├── tools.py                        # 🛠️ [NEW] Local tool registry & schemas
-│   └── agent_executor.py               # ⚡ [NEW] Native ReAct execution loop
+│   ├── tools.py                        # 🛠️ Local tool registry & schemas
+│   └── agent_executor.py               # ⚡ Native ReAct execution loop
+├── serve/
+│   ├── api.py                          # 🌐 [NEW] OpenAI-compatible FastAPI backend
+│   └── ui.py                           # 🎨 [NEW] Premium Gradio Chat Playground
 ├── training/
 │   ├── run_axolotl.sh                  # 🚀 One-command Axolotl launcher
 │   └── dpo_from_scratch.py             # 📐 From-scratch DPO training loop
 ├── demo_agent.py                       # 🎮 Unified end-to-end agent demo
+├── requirements.txt                    # 📦 Python dependencies
 ├── .gitignore                          # Git exclusions
 └── README.md                           # You are here
 ```
@@ -307,6 +324,8 @@ llm-finetuning-toolkit/
 
 | Method | Type | Script | GPU Required |
 |--------|------|--------|:------------:|
+| **Web UI** | Gradio Dashboard | `serve/ui.py` | ❌ |
+| **API Backend** | FastAPI Server | `serve/api.py` | ❌ |
 | **Agentic Synthesis** | Tool-use generation | `data/agent_data_synthesizer.py` | ❌ |
 | **Agent Runtime** | Local execution loop | `runtime/agent_executor.py` | ❌ |
 | **QLoRA** (4-bit + LoRA) | Supervised Fine-Tuning | `config/axolotl_llama3_1_8b_qlora.yml` | ✅ |
