@@ -69,7 +69,10 @@ async def create_chat_completion(request: ChatCompletionRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-if __name__ == "__main__":
+def main():
     import uvicorn
     print("🚀 Starting Agentic SLM FastAPI Server on http://localhost:8000")
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run("serve.api:app", host="0.0.0.0", port=8000)
+
+if __name__ == "__main__":
+    main()

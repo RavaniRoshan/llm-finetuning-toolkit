@@ -28,8 +28,10 @@ Run
 from __future__ import annotations
 
 import copy
+import json
 import textwrap
 from dataclasses import dataclass
+from pathlib import Path
 
 import torch
 import torch.nn.functional as F
@@ -44,7 +46,7 @@ MODEL_NAME: str = "gpt2"          # small enough to train on CPU / single GPU
 BETA: float = 0.1                 # KL penalty coefficient
 LR: float = 1e-5                  # learning rate
 EPOCHS: int = 5                   # training epochs
-MAX_LEN: int = 128                # max token length per sequence
+MAX_LEN: int = 512                # max token length per sequence
 BATCH_SIZE: int = 2               # micro-batch size
 DEVICE: str = "cuda" if torch.cuda.is_available() else "cpu"
 
@@ -97,59 +99,89 @@ RAW_PREFERENCES: list[tuple[str, str, str]] = [
 ]
 
 
-@dataclass
-class PreferenceExample:
-    """A single preference pair."""
-    prompt: str
-    chosen: str
-    rejected: str
-
-
 class PreferenceDataset(Dataset):
-    """PyTorch Dataset wrapping raw preference triples."""
+    """PyTorch Dataset wrapping preference pairs from agent_dpo_dataset.jsonl."""
 
     def __init__(
         self,
-        data: list[tuple[str, str, str]],
+        filepath: str | Path | None,
         tokenizer: AutoTokenizer,
         max_length: int = MAX_LEN,
     ) -> None:
-        self.examples: list[PreferenceExample] = [
-            PreferenceExample(prompt=p, chosen=c, rejected=r)
-            for p, c, r in data
-        ]
+        self.examples: list[dict] = []
         self.tokenizer = tokenizer
         self.max_length = max_length
+
+        if filepath and Path(filepath).exists():
+            print(f"Loading Agentic DPO dataset from {filepath} ...")
+            with open(filepath, "r", encoding="utf-8") as f:
+                for line in f:
+                    if line.strip():
+                        self.examples.append(json.loads(line))
+        else:
+            print("Warning: DPO dataset file not found. Using fallback toy preferences.")
+            for p, c, r in RAW_PREFERENCES:
+                self.examples.append({
+                    "prompt": [{"role": "user", "value": p}],
+                    "chosen": [{"role": "assistant", "value": c}],
+                    "rejected": [{"role": "assistant", "value": r}]
+                })
 
     def __len__(self) -> int:
         return len(self.examples)
 
-    def _tokenize(self, prompt: str, response: str) -> dict[str, torch.Tensor]:
-        """Tokenise a prompt+response pair into input_ids, attention_mask, and labels.
+    def _format_turn(self, turn: dict) -> str:
+        role = turn["role"]
+        val = turn.get("value") or turn.get("content") or ""
+        if role == "system":
+            return f"<system>\n{val}\n</system>\n"
+        elif role == "user":
+            return f"<user>\n{val}\n</user>\n"
+        elif role == "thought":
+            return f"<thought>{val}</thought>\n"
+        elif role == "tool_call":
+            return f"<tool_call>{val}</tool_call>\n"
+        elif role == "tool_response" or role == "observation":
+            return f"<observation>{val}</observation>\n"
+        elif role == "assistant":
+            return f"<answer>{val}</answer>\n"
+        return f"{val}\n"
 
-        Labels are set to -100 for the prompt tokens so the loss is only
-        computed on the response portion.
-        """
-        prompt_enc = self.tokenizer(
-            prompt,
-            add_special_tokens=True,
-            truncation=True,
-            max_length=self.max_length,
-        )
-        response_enc = self.tokenizer(
-            response,
-            add_special_tokens=False,
-            truncation=True,
-            max_length=self.max_length - len(prompt_enc["input_ids"]),
-        )
+    def _tokenize(self, prompt_turns: list[dict], response_turns: list[dict]) -> dict[str, torch.Tensor]:
+        input_ids = []
+        labels = []
 
-        input_ids = prompt_enc["input_ids"] + response_enc["input_ids"]
+        if self.tokenizer.bos_token_id is not None:
+            input_ids.append(self.tokenizer.bos_token_id)
+            labels.append(-100)
+
+        # Tokenise prompt turns
+        for turn in prompt_turns:
+            formatted = self._format_turn(turn)
+            ids = self.tokenizer.encode(formatted, add_special_tokens=False)
+            input_ids.extend(ids)
+            labels.extend([-100] * len(ids))
+
+        # Tokenise response turns
+        for turn in response_turns:
+            formatted = self._format_turn(turn)
+            ids = self.tokenizer.encode(formatted, add_special_tokens=False)
+            input_ids.extend(ids)
+            if turn["role"] in ("tool_response", "observation"):
+                # Mask environmental tool observations so the model is not trained to predict them
+                labels.extend([-100] * len(ids))
+            else:
+                # Train on agent's thoughts, tool calls, and answers
+                labels.extend(ids)
+
+        # Truncate
+        if len(input_ids) > self.max_length:
+            input_ids = input_ids[:self.max_length]
+            labels = labels[:self.max_length]
+
         attention_mask = [1] * len(input_ids)
 
-        # Labels: -100 for prompt tokens (ignored in loss), real ids for response
-        labels = [-100] * len(prompt_enc["input_ids"]) + response_enc["input_ids"]
-
-        # Pad to max_length
+        # Pad
         pad_len = self.max_length - len(input_ids)
         input_ids += [self.tokenizer.pad_token_id] * pad_len
         attention_mask += [0] * pad_len
@@ -163,8 +195,8 @@ class PreferenceDataset(Dataset):
 
     def __getitem__(self, idx: int) -> dict[str, torch.Tensor]:
         ex = self.examples[idx]
-        chosen = self._tokenize(ex.prompt, ex.chosen)
-        rejected = self._tokenize(ex.prompt, ex.rejected)
+        chosen = self._tokenize(ex["prompt"], ex["chosen"])
+        rejected = self._tokenize(ex["prompt"], ex["rejected"])
 
         return {
             "chosen_input_ids": chosen["input_ids"],
@@ -283,7 +315,9 @@ def main() -> None:
         param.requires_grad = False
 
     # ── Dataset & Dataloader ───────────────────────────────────────────────
-    dataset = PreferenceDataset(RAW_PREFERENCES, tokenizer, max_length=MAX_LEN)
+    script_dir = Path(__file__).resolve().parent
+    dataset_path = script_dir.parent / "data" / "agent_dpo_dataset.jsonl"
+    dataset = PreferenceDataset(dataset_path, tokenizer, max_length=MAX_LEN)
     dataloader = DataLoader(dataset, batch_size=BATCH_SIZE, shuffle=True)
 
     print(f"Dataset size : {len(dataset)} preference pairs")

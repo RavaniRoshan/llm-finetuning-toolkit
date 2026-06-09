@@ -93,6 +93,9 @@ with gr.Blocks() as demo:
                     gr.Markdown("**Parameters:**")
                     gr.JSON(t["parameters"])
 
-if __name__ == "__main__":
+def main():
     print("🚀 Starting Agentic SLM Gradio UI on http://localhost:7860")
-    demo.launch(server_name="0.0.0.0", server_port=7860, theme=gr.themes.Soft(primary_hue="indigo"))
+    demo.launch(server_name="0.0.0.0", server_port=7860, share=True, theme=gr.themes.Soft(primary_hue="indigo"))
+
+if __name__ == "__main__":
+    main()
